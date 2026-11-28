@@ -11,4 +11,8 @@ export const MESSAGING_CONFIG = {
     maxTotalMessages: 2000,
     concurrency: 5,
   },
+  history: {
+    defaultLimit: 20,
+    maxLimit: 50,
+  },
 } as const

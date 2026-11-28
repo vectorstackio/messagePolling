@@ -78,7 +78,7 @@ export async function findLatestRoomMessages(
     status: "moderated",
   })
     .sort({
-      dateTime: -1,
+      createdAt: -1,
       _id: -1,
     })
     .limit(limit)

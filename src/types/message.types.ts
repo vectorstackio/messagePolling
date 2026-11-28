@@ -35,3 +35,26 @@ export interface InitialMessagesResponse<T> {
   rooms: Record<string, InitialRoomMessages<T>>
   nextCursor: string
 }
+
+export interface HistoryCursor {
+  beforeCreatedAt: string
+  beforeId: string
+}
+
+export interface HistoryPageCursor {
+  createdAt: Date
+  id: string
+}
+
+export interface MessageHistoryOptions {
+  roomId: string
+  limit: number
+  before?: HistoryPageCursor
+}
+
+export interface MessageHistoryResponse<T> {
+  roomId: string
+  records: T[]
+  hasMore: boolean
+  nextCursor: HistoryCursor | null
+}
