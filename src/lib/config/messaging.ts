@@ -1,0 +1,14 @@
+export const MESSAGING_CONFIG = {
+  polling: {
+    pageSize: 500,
+    overlapMs: 2000,
+    maxWindowMs: 24 * 60 * 60 * 1000,
+  },
+  initialisation: {
+    defaultLimit: 20,
+    maxLimit: 50,
+    maxRooms: 250,
+    maxTotalMessages: 2000,
+    concurrency: 5,
+  },
+} as const

@@ -1,0 +1,37 @@
+export interface MessagePageCursor {
+  updatedAt: Date
+  id: string
+}
+
+export interface RecentMessagesOptions {
+  roomIds: string[]
+  from: Date
+  to: Date
+  limit: number
+  after?: MessagePageCursor
+}
+
+export interface PollingContinuation {
+  until: string
+  afterUpdatedAt: string
+  afterId: string
+}
+
+export interface RecentMessagesResponse<T> {
+  records: T[]
+  nextCursor: string | null
+  hasMore: boolean
+  requiresInitialisation: boolean
+  continuation: PollingContinuation | null
+}
+
+export interface InitialRoomMessages<T> {
+  records: T[]
+  total: number
+  hasMore: boolean
+}
+
+export interface InitialMessagesResponse<T> {
+  rooms: Record<string, InitialRoomMessages<T>>
+  nextCursor: string
+}
