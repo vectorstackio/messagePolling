@@ -29,6 +29,7 @@ export interface InitialRoomMessages<T> {
   records: T[]
   total: number
   hasMore: boolean
+  nextCursor: HistoryCursor | null
 }
 
 export interface InitialMessagesResponse<T> {

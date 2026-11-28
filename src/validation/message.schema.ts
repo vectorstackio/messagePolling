@@ -61,3 +61,40 @@ export const initialMessagesSchema = z
 export type InitialMessagesRequest = z.infer<
   typeof initialMessagesSchema
 >
+
+const historyConfig = MESSAGING_CONFIG.history
+
+export const messageHistoryQuerySchema = z.object({
+  roomId: roomIdSchema,
+
+  limit: z.string()
+    .regex(/^[1-9][0-9]*$/)
+    .transform(value => Number(value))
+    .pipe(
+      z.number()
+        .int()
+        .min(1)
+        .max(historyConfig.maxLimit)
+    )
+    .optional()
+    .transform(
+      value => value ?? historyConfig.defaultLimit
+    ),
+
+  beforeCreatedAt: timestampSchema.optional(),
+
+  beforeId: z.string()
+    .regex(/^[a-fA-F0-9]{24}$/)
+    .optional(),
+}).refine(
+  data =>
+    (data.beforeCreatedAt === undefined) ===
+    (data.beforeId === undefined),
+  {
+    message: "Both history cursor parameters must be supplied together",
+  }
+)
+
+export type MessageHistoryQuery = z.infer<
+  typeof messageHistoryQuerySchema
+>

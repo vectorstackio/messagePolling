@@ -246,7 +246,7 @@ describe("getInitialMessages", () => {
 
       expect(mockFindLatest).toHaveBeenCalledWith(
         room1,
-        MESSAGING_CONFIG.initialisation.defaultLimit
+        MESSAGING_CONFIG.initialisation.defaultLimit + 1
       )
     })
 
@@ -261,12 +261,12 @@ describe("getInitialMessages", () => {
 
       expect(mockFindLatest).toHaveBeenCalledWith(
         room1,
-        10
+        11
       )
 
       expect(mockFindLatest).toHaveBeenCalledWith(
         room2,
-        10
+        11
       )
     })
 
@@ -281,7 +281,7 @@ describe("getInitialMessages", () => {
 
       expect(mockFindLatest).toHaveBeenCalledWith(
         room1,
-        50
+        51
       )
     })
 
@@ -320,17 +320,20 @@ describe("getInitialMessages", () => {
         [room1]: {
           records: records1,
           total: 100,
-          hasMore: true,
+          hasMore: false,
+          nextCursor: null,
         },
         [room2]: {
           records: records2,
           total: 1,
           hasMore: false,
+          nextCursor: null,
         },
         [room3]: {
           records: [],
           total: 0,
           hasMore: false,
+          nextCursor: null,
         },
       })
     })
@@ -345,6 +348,7 @@ describe("getInitialMessages", () => {
         records: [],
         total: 0,
         hasMore: false,
+        nextCursor: null,
       })
     })
 
@@ -400,6 +404,7 @@ describe("getInitialMessages", () => {
   describe("message totals and pagination", () => {
     it("returns hasMore when additional messages exist", async () => {
       mockFindLatest.mockResolvedValueOnce([
+        createMessage(room1, 2),
         createMessage(room1, 1),
       ])
 
@@ -432,7 +437,7 @@ describe("getInitialMessages", () => {
       expect(result.rooms[room1]?.hasMore).toBe(false)
     })
 
-    it("returns false when the count is lower than records retrieved", async () => {
+    it("returns false when fewer than the limit are retrieved even if the count is lower", async () => {
       mockFindLatest.mockResolvedValueOnce([
         createMessage(room1, 1),
         createMessage(room1, 2),
@@ -447,6 +452,107 @@ describe("getInitialMessages", () => {
 
       expect(result.rooms[room1]?.hasMore).toBe(false)
     })
+
+    it("generates a cursor from the last returned record", async () => {
+      const records = Array.from({ length: 21 }, (_, index) =>
+        createMessage(room1, 21 - index, new Date(now.getTime() - index * 1000))
+      )
+
+      mockFindLatest.mockResolvedValueOnce(records)
+      mockCount.mockResolvedValueOnce(100)
+
+      const result = await getInitialMessages({ roomIds: [room1] }, user)
+
+      expect(result.rooms[room1]).toEqual({
+        records: records.slice(0, 20),
+        total: 100,
+        hasMore: true,
+        nextCursor: {
+          beforeCreatedAt: records[19]!.createdAt.toISOString(),
+          beforeId: records[19]!._id.toString(),
+        },
+      })
+      expect(result.nextCursor).toBe(now.toISOString())
+    })
+
+    it("returns no cursor when exactly the limit is retrieved", async () => {
+      const records = Array.from({ length: 20 }, (_, index) =>
+        createMessage(room1, index + 1)
+      )
+      mockFindLatest.mockResolvedValueOnce(records)
+      mockCount.mockResolvedValueOnce(20)
+
+      const result = await getInitialMessages({ roomIds: [room1] }, user)
+
+      expect(result.rooms[room1]).toEqual({
+        records,
+        total: 20,
+        hasMore: false,
+        nextCursor: null,
+      })
+    })
+
+    it("does not infer older messages from an increased count", async () => {
+      const records = Array.from({ length: 20 }, (_, index) =>
+        createMessage(room1, index + 1)
+      )
+      mockFindLatest.mockResolvedValueOnce(records)
+      mockCount.mockResolvedValueOnce(21)
+
+      const result = await getInitialMessages({ roomIds: [room1] }, user)
+
+      expect(result.rooms[room1]).toEqual({
+        records,
+        total: 21,
+        hasMore: false,
+        nextCursor: null,
+      })
+    })
+
+    it("generates a cursor even when the count has decreased", async () => {
+      const records = Array.from({ length: 21 }, (_, index) =>
+        createMessage(room1, index + 1)
+      )
+      mockFindLatest.mockResolvedValueOnce(records)
+      mockCount.mockResolvedValueOnce(20)
+
+      const result = await getInitialMessages({ roomIds: [room1] }, user)
+
+      expect(result.rooms[room1]).toEqual({
+        records: records.slice(0, 20),
+        total: 20,
+        hasMore: true,
+        nextCursor: {
+          beforeCreatedAt: records[19]!.createdAt.toISOString(),
+          beforeId: records[19]!._id.toString(),
+        },
+      })
+    })
+
+    it("generates independent cursors for rooms with a custom limit", async () => {
+      const records1 = [createMessage(room1, 2), createMessage(room1, 1)]
+      const records2 = [createMessage(room2, 4), createMessage(room2, 3)]
+      mockFindLatest.mockImplementation(async roomId =>
+        roomId === room1 ? records1 : records2
+      )
+      mockCount.mockResolvedValue(2)
+
+      const result = await getInitialMessages({ roomIds: [room1, room2], limit: 1 }, user)
+
+      for (const [roomId, records] of [[room1, records1], [room2, records2]] as const) {
+        expect(mockFindLatest).toHaveBeenCalledWith(roomId, 2)
+        expect(result.rooms[roomId]).toEqual({
+          records: records.slice(0, 1),
+          total: 2,
+          hasMore: true,
+          nextCursor: {
+            beforeCreatedAt: records[0]!.createdAt.toISOString(),
+            beforeId: records[0]!._id.toString(),
+          },
+        })
+      }
+    })
+
   })
 
   describe("polling cursor", () => {

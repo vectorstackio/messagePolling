@@ -1,5 +1,12 @@
-import { MESSAGING_CONFIG } from "@/lib/config/messaging"
 import { AppError } from "@/lib/errors/appError"
+
+import {
+  MESSAGING_CONFIG,
+} from "@/lib/config/messaging"
+
+import {
+  createHistoryCursor,
+} from "@/lib/messaging/createHistoryCursor"
 
 import {
   findLatestRoomMessages,
@@ -7,10 +14,17 @@ import {
   type RecentMessage,
 } from "@/repositories/message.repository"
 
-import { authoriseRooms } from "@/services/roomAuthorisation.service"
-import { initialMessagesSchema } from "@/validation/message.schema"
+import {
+  authoriseRooms,
+} from "@/services/roomAuthorisation.service"
 
-import type { AuthenticatedUser } from "@/types/auth.types"
+import {
+  initialMessagesSchema,
+} from "@/validation/message.schema"
+
+import type {
+  AuthenticatedUser,
+} from "@/types/auth.types"
 
 import type {
   InitialRoomMessages,
@@ -21,17 +35,19 @@ export async function getInitialMessages(
   data: unknown,
   user: AuthenticatedUser
 ): Promise<InitialMessagesResponse<RecentMessage>> {
-  const parsed = initialMessagesSchema.safeParse(data)
+  const result = initialMessagesSchema.safeParse(data)
 
-  if (!parsed.success) {
+  if (!result.success) {
     throw new AppError(
       "VALIDATION_ERROR",
       "Invalid initial message parameters"
     )
   }
 
-  const { roomIds, limit } = parsed.data
-  const { concurrency } = MESSAGING_CONFIG.initialisation
+  const { roomIds, limit } = result.data
+
+  const { concurrency } =
+    MESSAGING_CONFIG.initialisation
 
   const nextCursor = new Date().toISOString()
 
@@ -57,17 +73,25 @@ export async function getInitialMessages(
 
     await Promise.all(
       batch.map(async roomId => {
-        const records = await findLatestRoomMessages(
+        const messages = await findLatestRoomMessages(
           roomId,
-          limit
+          limit + 1
         )
 
         const total = await countRoomMessages(roomId)
 
+        const hasMore = messages.length > limit
+
+        const records = messages.slice(0, limit)
+
         rooms[roomId] = {
           records,
           total,
-          hasMore: total > records.length,
+          hasMore,
+          nextCursor: createHistoryCursor(
+            records,
+            hasMore
+          ),
         }
       })
     )

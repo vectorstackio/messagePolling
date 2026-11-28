@@ -9,6 +9,7 @@ import {
 
 import type {
   RecentMessagesOptions,
+  MessageHistoryOptions,
 } from "@/types/message.types"
 
 export type RecentMessage = MessageDocument & {
@@ -95,4 +96,46 @@ export async function countRoomMessages(
     roomId,
     status: "moderated",
   }).exec()
+}
+
+export async function findMessageHistory(
+  options: MessageHistoryOptions
+): Promise<RecentMessage[]> {
+  const { roomId, limit, before } = options
+
+  await connectToDatabase()
+
+  const filter: FilterQuery<MessageDocument> = {
+    roomId,
+    status: "moderated",
+  }
+
+  if (before) {
+    filter.createdAt = {
+      $lte: before.createdAt,
+    }
+
+    filter.$or = [
+      {
+        createdAt: {
+          $lt: before.createdAt,
+        },
+      },
+      {
+        createdAt: before.createdAt,
+        _id: {
+          $lt: new Types.ObjectId(before.id),
+        },
+      },
+    ]
+  }
+
+  return MessageModel.find(filter)
+    .sort({
+      createdAt: -1,
+      _id: -1,
+    })
+    .limit(limit)
+    .lean<RecentMessage[]>()
+    .exec()
 }

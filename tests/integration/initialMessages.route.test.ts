@@ -71,7 +71,7 @@ function createMessage(
   overrides: Record<string, unknown> = {}
 ) {
   const dateTime = new Date(
-    Date.now() - 100000 + index * 1000
+    Date.now() - 1000000 + index * 1000
   )
 
   return {
@@ -396,11 +396,13 @@ describe("POST /api/v01/messages/initial", () => {
           records: [],
           total: 0,
           hasMore: false,
+          nextCursor: null,
         },
         [groupRoom]: {
           records: [],
           total: 0,
           hasMore: false,
+          nextCursor: null,
         },
       })
     })
@@ -429,6 +431,10 @@ describe("POST /api/v01/messages/initial", () => {
       expect(room.records).toHaveLength(20)
       expect(room.total).toBe(50)
       expect(room.hasMore).toBe(true)
+      expect(room.nextCursor).toEqual({
+        beforeCreatedAt: room.records.at(-1).createdAt,
+        beforeId: room.records.at(-1)._id,
+      })
 
       expect(room.records[0].id).toBe("message-49")
       expect(room.records[19].id).toBe("message-30")
@@ -461,6 +467,10 @@ describe("POST /api/v01/messages/initial", () => {
       expect(room.records).toHaveLength(10)
       expect(room.total).toBe(30)
       expect(room.hasMore).toBe(true)
+      expect(room.nextCursor).toEqual({
+        beforeCreatedAt: room.records.at(-1).createdAt,
+        beforeId: room.records.at(-1)._id,
+      })
     })
 
     it("retrieves all messages when fewer than the limit exist", async () => {
@@ -486,6 +496,7 @@ describe("POST /api/v01/messages/initial", () => {
       expect(room.records).toHaveLength(3)
       expect(room.total).toBe(3)
       expect(room.hasMore).toBe(false)
+      expect(room.nextCursor).toBeNull()
     })
 
     it("retrieves historical messages independently of recent messages in other rooms", async () => {
@@ -542,10 +553,18 @@ describe("POST /api/v01/messages/initial", () => {
       expect(recent.records).toHaveLength(20)
       expect(recent.total).toBe(600)
       expect(recent.hasMore).toBe(true)
+      expect(recent.nextCursor).toEqual({
+        beforeCreatedAt: recent.records.at(-1).createdAt,
+        beforeId: recent.records.at(-1)._id,
+      })
 
       expect(historical.records).toHaveLength(20)
       expect(historical.total).toBe(25)
       expect(historical.hasMore).toBe(true)
+      expect(historical.nextCursor).toEqual({
+        beforeCreatedAt: historical.records.at(-1).createdAt,
+        beforeId: historical.records.at(-1)._id,
+      })
 
       expect(historical.records[0].id).toBe(
         "message-1024"
@@ -559,6 +578,7 @@ describe("POST /api/v01/messages/initial", () => {
         records: [],
         total: 0,
         hasMore: false,
+        nextCursor: null,
       })
     })
 
@@ -699,6 +719,27 @@ describe("POST /api/v01/messages/initial", () => {
       expect(response.status).toBe(200)
 
       expect(Object.keys(body.data.rooms)).toHaveLength(2)
+    })
+  })
+
+  describe("history cursor boundaries", () => {
+    it("returns a null history cursor when exactly 20 messages exist", async () => {
+      await getDatabase()
+        .collection("messages")
+        .insertMany(Array.from({ length: 20 }, (_, index) => createMessage(index)))
+
+      const response = await POST(
+        createRequest({ roomIds: [privateRoom] }, tutorToken)
+      )
+
+      expect(response.status).toBe(200)
+      const body = await response.json()
+      const room = body.data.rooms[privateRoom]
+
+      expect(room.records).toHaveLength(20)
+      expect(room.total).toBe(20)
+      expect(room.hasMore).toBe(false)
+      expect(room.nextCursor).toBeNull()
     })
   })
 
