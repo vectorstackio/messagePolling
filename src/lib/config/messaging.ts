@@ -15,4 +15,7 @@ export const MESSAGING_CONFIG = {
     defaultLimit: 20,
     maxLimit: 50,
   },
+  acknowledgements: {
+    maxBatchSize: 500,
+  },
 } as const
