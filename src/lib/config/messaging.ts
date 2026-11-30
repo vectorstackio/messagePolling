@@ -18,4 +18,11 @@ export const MESSAGING_CONFIG = {
   acknowledgements: {
     maxBatchSize: 500,
   },
+  creation: {
+    maxTextLength: 10000,
+    maxFiles: 10,
+  },
+  moderation: {
+    blacklistFilename: "blacklist.txt",
+  },
 } as const
