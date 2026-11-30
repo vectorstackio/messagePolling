@@ -20,5 +20,8 @@ export default defineConfig({
     restoreMocks: true,
     testTimeout: 15000,
     hookTimeout: 30000,
+    sequence: {
+      hooks: "stack",
+    },
   },
 })

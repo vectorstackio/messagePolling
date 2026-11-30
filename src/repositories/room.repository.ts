@@ -1,6 +1,6 @@
 import { connectToDatabase } from "@/lib/db/mongodb"
 import { RoomModel } from "@/models/room.model"
-import type { RoomUpsert } from "@/types/room.types"
+import type { RoomUpsert, AuthorisedRoom } from "@/types/room.types"
 import type { RoomDocument } from "@/models/room.model"
 
 interface RoomIdResult {
@@ -95,3 +95,27 @@ export async function upsertRooms(
   )
 }
 
+export async function findAuthorisedRoom(
+  roomId: string,
+  userId: string
+): Promise<AuthorisedRoom | null> {
+  if (!roomId || !userId) {
+    return null
+  }
+
+  await connectToDatabase()
+
+  return RoomModel.findOne({
+    id: roomId,
+    memberIds: userId,
+  })
+    .select({
+      _id: 0,
+      id: 1,
+      type: 1,
+      placementId: 1,
+      parentId: 1,
+    })
+    .lean<AuthorisedRoom>()
+    .exec()
+}

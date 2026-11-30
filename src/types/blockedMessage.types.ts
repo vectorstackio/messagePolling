@@ -9,7 +9,6 @@ export interface ModerationRecoveryData {
 export interface NewBlockedMessageData {
   id: string
   roomId: string
-  roomName: string
   type: string
   text: string
   senderId: string

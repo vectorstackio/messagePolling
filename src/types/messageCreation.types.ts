@@ -21,7 +21,6 @@ export interface NewMessageData
   extends MessageCreationData {
   senderId: string
   senderName: string
-  roomName: string
   type: string
   dateTime: Date
   status: MessageModerationStatus
