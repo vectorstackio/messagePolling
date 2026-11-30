@@ -6,6 +6,10 @@ import type {
   MessageFile,
 } from "@/validation/messageFile.schema"
 
+import type {
+  ModerationRecoveryData,
+} from "@/types/blockedMessage.types"
+
 export interface MessageCreationData {
   id: string
   roomId: string
@@ -24,6 +28,7 @@ export interface NewMessageData
   sendStatus: string
   receivedBy: string[]
   readBy: string[]
+  moderationRecovery?: ModerationRecoveryData
 }
 
 export interface MessageCreationResponse<T> {

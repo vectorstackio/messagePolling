@@ -4,6 +4,38 @@ import mongoose, {
   type InferSchemaType,
 } from "mongoose";
 
+const ModerationRecoverySchema = new Schema(
+  {
+    highlightedText: {
+      type: String,
+      required: true,
+    },
+
+    badWords: {
+      type: [String],
+      default: [],
+    },
+
+    containsNumber: {
+      type: Boolean,
+      required: true,
+    },
+
+    containsEmail: {
+      type: Boolean,
+      required: true,
+    },
+
+    containsLink: {
+      type: Boolean,
+      required: true,
+    },
+  },
+  {
+    _id: false,
+  }
+)
+
 const MessageSchema = new Schema(
   {
     id: String,
@@ -20,6 +52,11 @@ const MessageSchema = new Schema(
     receivedBy: [String],
     readBy: [String],
     lastFetch: Date,
+    moderationRecovery: {
+      type: ModerationRecoverySchema,
+      default: undefined,
+      select: false,
+    },
   },
   {
     timestamps: true,
