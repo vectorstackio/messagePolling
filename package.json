@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:integration:watch": "vitest --config vitest.integration.config.mts",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build",
+    "job:moderation-recovery": "tsx --env-file=.env.local src/jobs/moderationRecovery.ts"
   },
   "dependencies": {
     "jsonwebtoken": "^9.0.3",
