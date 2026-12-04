@@ -6,7 +6,12 @@ import {
   findPupilPlacementsByPlacementIds,
 } from "@/repositories/pupilPlacement.repository"
 
-export type RoomMemberships = Map<string, string[]>
+export interface RoomMembership {
+  memberIds: string[]
+  type: "group" | "onetoone"
+}
+
+export type RoomMemberships = Map<string, RoomMembership>
 
 export async function calculateRoomMemberships(
   tutorIds: string[],
@@ -73,18 +78,18 @@ export async function calculateRoomMemberships(
 
     const groupRoomId = `${tutorId}__${placementId}`
 
-    memberships.set(
-      groupRoomId,
-      [...new Set([tutorId, ...pupils])],
-    )
+    memberships.set(groupRoomId, {
+      memberIds: [...new Set([tutorId, ...pupils])],
+      type: "group",
+    })
 
     for (const pupilId of pupils) {
       const privateRoomId = `${tutorId}__${pupilId}`
 
-      memberships.set(
-        privateRoomId,
-        [tutorId, pupilId],
-      )
+      memberships.set(privateRoomId, {
+        memberIds: [tutorId, pupilId],
+        type: "onetoone",
+      })
     }
   }
 

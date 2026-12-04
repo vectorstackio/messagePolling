@@ -39,9 +39,9 @@ describe("upsertUserRooms", () => {
     mockUpsertRooms.mockReset()
 
     mockCalculateMemberships.mockResolvedValue(
-      new Map([
-        [privateRoomId, ["T001", "P001"]],
-        [groupRoomId, ["T001", "P001", "P002"]],
+      new Map<string, import("@/services/roomMembership.service").RoomMembership>([
+        [privateRoomId, { memberIds: ["T001", "P001"], type: "onetoone" }],
+        [groupRoomId, { memberIds: ["T001", "P001", "P002"], type: "group" }],
       ]),
     )
 
@@ -60,6 +60,7 @@ describe("upsertUserRooms", () => {
       {
         id: privateRoomId,
         memberIds: ["T001", "P001"],
+        type: "onetoone",
       },
     ])
   })
@@ -74,6 +75,7 @@ describe("upsertUserRooms", () => {
       {
         id: groupRoomId,
         memberIds: ["T001", "P001", "P002"],
+        type: "group",
       },
     ])
   })
@@ -124,11 +126,27 @@ describe("upsertUserRooms", () => {
     expect(mockUpsertRooms).toHaveBeenCalledWith([
       {
         id: privateRoomId,
-        type: "private",
         isVisible: false,
         membersCount: 0,
         memberIds: ["T001", "P001"],
+        type: "onetoone",
       },
+    ])
+  })
+
+  it("prevents a client changing a group room into a private room", async () => {
+    await upsertUserRooms([{ id: groupRoomId, type: "onetoone" }], user)
+
+    expect(mockUpsertRooms).toHaveBeenCalledWith([
+      { id: groupRoomId, memberIds: ["T001", "P001", "P002"], type: "group" },
+    ])
+  })
+
+  it("prevents a client changing a private room into a group room", async () => {
+    await upsertUserRooms([{ id: privateRoomId, type: "group" }], user)
+
+    expect(mockUpsertRooms).toHaveBeenCalledWith([
+      { id: privateRoomId, memberIds: ["T001", "P001"], type: "onetoone" },
     ])
   })
 
@@ -147,6 +165,7 @@ describe("upsertUserRooms", () => {
       {
         id: privateRoomId,
         memberIds: ["T001", "P001"],
+        type: "onetoone",
       },
     ])
   })
@@ -170,6 +189,7 @@ describe("upsertUserRooms", () => {
       {
         id: privateRoomId,
         memberIds: ["T001", "P001"],
+        type: "onetoone",
       },
     ])
   })

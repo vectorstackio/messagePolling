@@ -57,9 +57,12 @@ export async function upsertUserRooms(
   const roomsToUpsert: RoomUpsert[] = []
 
   for (const room of rooms) {
-    const memberIds = memberships.get(room.id)
+    const membership = memberships.get(room.id)
 
-    if (!memberIds || !memberIds.includes(user.id)) {
+    if (
+      !membership ||
+      !membership.memberIds.includes(user.id)
+    ) {
       throw new AppError(
         "FORBIDDEN",
         "Access to one or more rooms is denied",
@@ -68,7 +71,8 @@ export async function upsertUserRooms(
 
     roomsToUpsert.push({
       ...room,
-      memberIds,
+      memberIds: membership.memberIds,
+      type: membership.type,
     })
   }
 

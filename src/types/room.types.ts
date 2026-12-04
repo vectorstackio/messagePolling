@@ -6,6 +6,7 @@ export type RoomMetadata = ValidatedRoomMetadata
 
 export interface RoomUpsert extends RoomMetadata {
   memberIds: string[]
+  type: "group" | "onetoone"
 }
 
 export interface AuthorisedRoom {

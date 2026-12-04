@@ -58,25 +58,28 @@ describe("calculateRoomMemberships", () => {
   it("creates the correct group room membership", async () => {
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__PL001")).toEqual([
-      "T001",
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001",
       "P001",
-      "P002",
-    ])
+      "P002",],
+      type: "group",
+    })
   })
 
   it("creates the correct private room memberships", async () => {
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__P001")).toEqual([
-      "T001",
-      "P001",
-    ])
+    expect(result.get("T001__P001")).toEqual({
+      memberIds: ["T001",
+      "P001",],
+      type: "onetoone",
+    })
 
-    expect(result.get("T001__P002")).toEqual([
-      "T001",
-      "P002",
-    ])
+    expect(result.get("T001__P002")).toEqual({
+      memberIds: ["T001",
+      "P002",],
+      type: "onetoone",
+    })
 
     expect(result.size).toBe(3)
   })
@@ -103,10 +106,11 @@ describe("calculateRoomMemberships", () => {
 
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__PL001")).toEqual([
-      "T001",
-      "P001",
-    ])
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001",
+      "P001",],
+      type: "group",
+    })
 
     expect(result.size).toBe(2)
   })
@@ -125,21 +129,24 @@ describe("calculateRoomMemberships", () => {
 
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__PL001")).toEqual([
-      "T001",
-      "P001",
-    ])
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001",
+      "P001",],
+      type: "group",
+    })
 
-    expect(result.get("T001__PL002")).toEqual([
-      "T001",
+    expect(result.get("T001__PL002")).toEqual({
+      memberIds: ["T001",
       "P001",
-      "P002",
-    ])
+      "P002",],
+      type: "group",
+    })
 
-    expect(result.get("T001__P001")).toEqual([
-      "T001",
-      "P001",
-    ])
+    expect(result.get("T001__P001")).toEqual({
+      memberIds: ["T001",
+      "P001",],
+      type: "onetoone",
+    })
 
     expect(result.size).toBe(4)
   })
@@ -160,15 +167,17 @@ describe("calculateRoomMemberships", () => {
       "T002",
     ])
 
-    expect(result.get("T001__PL001")).toEqual([
-      "T001",
-      "P001",
-    ])
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001",
+      "P001",],
+      type: "group",
+    })
 
-    expect(result.get("T002__PL002")).toEqual([
-      "T002",
-      "P002",
-    ])
+    expect(result.get("T002__PL002")).toEqual({
+      memberIds: ["T002",
+      "P002",],
+      type: "group",
+    })
 
     expect(result.has("T001__P002")).toBe(false)
     expect(result.has("T002__P001")).toBe(false)
@@ -179,7 +188,10 @@ describe("calculateRoomMemberships", () => {
 
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__PL001")).toEqual(["T001"])
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001"],
+      type: "group",
+    })
     expect(result.size).toBe(1)
   })
 
@@ -204,10 +216,11 @@ describe("calculateRoomMemberships", () => {
 
     const result = await calculateRoomMemberships(["T001"])
 
-    expect(result.get("T001__PL001")).toEqual([
-      "T001",
-      "P002",
-    ])
+    expect(result.get("T001__PL001")).toEqual({
+      memberIds: ["T001",
+      "P002",],
+      type: "group",
+    })
 
     expect(result.size).toBe(2)
   })
