@@ -20,6 +20,8 @@ import {
 
 import type { AuthenticatedUser } from "@/types/auth.types"
 
+import { toMessageDto } from "@/lib/messaging/toMessageDto"
+
 import { AppError } from "@/lib/errors/appError"
 import { MESSAGING_CONFIG } from "@/lib/config/messaging"
 
@@ -318,13 +320,13 @@ describe("getInitialMessages", () => {
 
       expect(result.rooms).toEqual({
         [room1]: {
-          records: records1,
+          records: records1.map(toMessageDto),
           total: 100,
           hasMore: false,
           nextCursor: null,
         },
         [room2]: {
-          records: records2,
+          records: records2.map(toMessageDto),
           total: 1,
           hasMore: false,
           nextCursor: null,
@@ -371,7 +373,7 @@ describe("getInitialMessages", () => {
       )
 
       expect(result.rooms[room1]?.records).toEqual([
-        historicalMessage,
+        toMessageDto(historicalMessage),
       ])
     })
 
@@ -397,7 +399,7 @@ describe("getInitialMessages", () => {
         user
       )
 
-      expect(result.rooms[room1]?.records).toEqual(records)
+      expect(result.rooms[room1]?.records).toEqual(records.map(toMessageDto))
     })
   })
 
@@ -464,7 +466,7 @@ describe("getInitialMessages", () => {
       const result = await getInitialMessages({ roomIds: [room1] }, user)
 
       expect(result.rooms[room1]).toEqual({
-        records: records.slice(0, 20),
+        records: records.slice(0, 20).map(toMessageDto),
         total: 100,
         hasMore: true,
         nextCursor: {
@@ -485,7 +487,7 @@ describe("getInitialMessages", () => {
       const result = await getInitialMessages({ roomIds: [room1] }, user)
 
       expect(result.rooms[room1]).toEqual({
-        records,
+        records: records.map(toMessageDto),
         total: 20,
         hasMore: false,
         nextCursor: null,
@@ -502,7 +504,7 @@ describe("getInitialMessages", () => {
       const result = await getInitialMessages({ roomIds: [room1] }, user)
 
       expect(result.rooms[room1]).toEqual({
-        records,
+        records: records.map(toMessageDto),
         total: 21,
         hasMore: false,
         nextCursor: null,
@@ -519,7 +521,7 @@ describe("getInitialMessages", () => {
       const result = await getInitialMessages({ roomIds: [room1] }, user)
 
       expect(result.rooms[room1]).toEqual({
-        records: records.slice(0, 20),
+        records: records.slice(0, 20).map(toMessageDto),
         total: 20,
         hasMore: true,
         nextCursor: {
@@ -542,7 +544,7 @@ describe("getInitialMessages", () => {
       for (const [roomId, records] of [[room1, records1], [room2, records2]] as const) {
         expect(mockFindLatest).toHaveBeenCalledWith(roomId, 2)
         expect(result.rooms[roomId]).toEqual({
-          records: records.slice(0, 1),
+          records: records.slice(0, 1).map(toMessageDto),
           total: 2,
           hasMore: true,
           nextCursor: {

@@ -443,7 +443,9 @@ describe("Message creation service", () => {
 
       expect(result.message.id).toBe(MESSAGE_ID)
 
-      expect(result.message._id).toEqual(OBJECT_ID)
+      expect(result.message._id).toBe(
+        OBJECT_ID.toString()
+      )
     })
 
     it("passes the message text to moderation", async () => {
@@ -599,7 +601,13 @@ describe("Message creation service", () => {
 
       expect(result.created).toBe(false)
 
-      expect(result.message).toEqual(existing)
+      expect(result.message).toEqual({
+        ...existing,
+        _id: OBJECT_ID.toString(),
+        dateTime: TIMESTAMP.toISOString(),
+        createdAt: TIMESTAMP.toISOString(),
+        updatedAt: TIMESTAMP.toISOString(),
+      })
     })
 
     it("does not moderate or insert an existing message again", async () => {
@@ -628,12 +636,12 @@ describe("Message creation service", () => {
         user
       )
 
-      expect(result.message.createdAt).toEqual(
-        TIMESTAMP
+      expect(result.message.createdAt).toBe(
+        TIMESTAMP.toISOString()
       )
 
-      expect(result.message.updatedAt).toEqual(
-        TIMESTAMP
+      expect(result.message.updatedAt).toBe(
+        TIMESTAMP.toISOString()
       )
     })
 
@@ -730,7 +738,9 @@ describe("Message creation service", () => {
 
       expect(result.created).toBe(false)
 
-      expect(result.message._id).toEqual(OBJECT_ID)
+      expect(result.message._id).toBe(
+        OBJECT_ID.toString()
+      )
     })
 
     it("rejects conflicting content inserted concurrently", async () => {

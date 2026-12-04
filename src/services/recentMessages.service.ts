@@ -3,7 +3,6 @@ import { AppError } from "@/lib/errors/appError"
 
 import {
   findRecentMessages,
-  type RecentMessage,
 } from "@/repositories/message.repository"
 
 import {
@@ -13,6 +12,14 @@ import {
 import {
   recentMessagesQuerySchema,
 } from "@/validation/message.schema"
+
+import {
+  toMessageDto,
+} from "@/lib/messaging/toMessageDto"
+
+import type {
+  MessageDto,
+} from "@/types/messageDto.types"
 
 import type {
   AuthenticatedUser,
@@ -26,7 +33,7 @@ import type {
 export async function getRecentMessages(
   data: unknown,
   user: AuthenticatedUser,
-): Promise<RecentMessagesResponse<RecentMessage>> {
+): Promise<RecentMessagesResponse<MessageDto>> {
   const result = recentMessagesQuerySchema.safeParse(data)
 
   if (!result.success) {
@@ -130,7 +137,7 @@ export async function getRecentMessages(
     }
 
     return {
-      records,
+      records: records.map(toMessageDto),
       nextCursor: null,
       hasMore: true,
       requiresInitialisation: false,
@@ -143,7 +150,7 @@ export async function getRecentMessages(
   }
 
   return {
-    records,
+    records: records.map(toMessageDto),
     nextCursor: to.toISOString(),
     hasMore: false,
     requiresInitialisation: false,

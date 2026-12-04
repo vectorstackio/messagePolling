@@ -15,6 +15,10 @@ import { findRecentMessages } from "@/repositories/message.repository"
 import { AppError } from "@/lib/errors/appError"
 import { MESSAGING_CONFIG } from "@/lib/config/messaging"
 
+import {
+  toMessageDto,
+} from "@/lib/messaging/toMessageDto"
+
 import type {
   RecentMessage,
 } from "@/repositories/message.repository"
@@ -375,7 +379,7 @@ describe("getRecentMessages", () => {
       )
 
       expect(response).toEqual({
-        records: messages,
+        records: messages.map(toMessageDto),
         nextCursor: NOW,
         hasMore: false,
         requiresInitialisation: false,
@@ -412,7 +416,7 @@ describe("getRecentMessages", () => {
 
       expect(response.records).toHaveLength(pageSize)
       expect(response.records).toEqual(
-        messages.slice(0, pageSize),
+        messages.slice(0, pageSize).map(toMessageDto)
       )
 
       expect(response.hasMore).toBe(true)

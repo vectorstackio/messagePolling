@@ -11,7 +11,6 @@ import {
 import {
   findLatestRoomMessages,
   countRoomMessages,
-  type RecentMessage,
 } from "@/repositories/message.repository"
 
 import {
@@ -21,6 +20,14 @@ import {
 import {
   initialMessagesSchema,
 } from "@/validation/message.schema"
+
+import {
+  toMessageDto,
+} from "@/lib/messaging/toMessageDto"
+
+import type {
+  MessageDto,
+} from "@/types/messageDto.types"
 
 import type {
   AuthenticatedUser,
@@ -34,7 +41,7 @@ import type {
 export async function getInitialMessages(
   data: unknown,
   user: AuthenticatedUser
-): Promise<InitialMessagesResponse<RecentMessage>> {
+): Promise<InitialMessagesResponse<MessageDto>> {
   const result = initialMessagesSchema.safeParse(data)
 
   if (!result.success) {
@@ -58,7 +65,7 @@ export async function getInitialMessages(
 
   const rooms: Record<
     string,
-    InitialRoomMessages<RecentMessage>
+    InitialRoomMessages<MessageDto>
   > = {}
 
   for (
@@ -85,7 +92,7 @@ export async function getInitialMessages(
         const records = messages.slice(0, limit)
 
         rooms[roomId] = {
-          records,
+          records: records.map(toMessageDto),
           total,
           hasMore,
           nextCursor: createHistoryCursor(

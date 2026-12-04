@@ -34,21 +34,13 @@ import type {
   MessageCreationResponse,
 } from "@/types/messageCreation.types"
 
-export type PublicMessage = Omit<
-  RecentMessage,
-  "moderationRecovery"
->
+import {
+  toMessageDto,
+} from "@/lib/messaging/toMessageDto"
 
-function toPublicMessage(
-  message: RecentMessage
-): PublicMessage {
-  const {
-    moderationRecovery: _moderationRecovery,
-    ...publicMessage
-  } = message
-
-  return publicMessage
-}
+import type {
+  MessageDto,
+} from "@/types/messageDto.types"
 
 function verifyExistingMessage(
   message: RecentMessage,
@@ -75,7 +67,7 @@ function verifyExistingMessage(
 export async function createUserMessage(
   input: unknown,
   user: AuthenticatedUser
-): Promise<MessageCreationResponse<PublicMessage>> {
+): Promise<MessageCreationResponse<MessageDto>> {
   const parsed =
     messageCreationSchema.safeParse(input)
 
@@ -107,7 +99,7 @@ export async function createUserMessage(
     await completeModeration(existingMessage)
 
     return {
-      message: toPublicMessage(existingMessage),
+      message: toMessageDto(existingMessage),
       created: false,
     }
   }
@@ -162,7 +154,7 @@ export async function createUserMessage(
   await completeModeration(result.message)
 
   return {
-    message: toPublicMessage(result.message),
+    message: toMessageDto(result.message),
     created: result.created,
   }
 }
