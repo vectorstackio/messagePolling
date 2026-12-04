@@ -278,3 +278,22 @@ export async function clearModerationRecovery(
     }
   ).exec()
 }
+
+export async function findMessagesAwaitingRecovery(
+  limit: number
+): Promise<RecentMessage[]> {
+  await connectToDatabase()
+
+  return MessageModel.find({
+    moderationRecovery: {
+      $exists: true,
+    },
+  })
+    .select("+moderationRecovery")
+    .sort({
+      _id: 1,
+    })
+    .limit(limit)
+    .lean<RecentMessage[]>()
+    .exec()
+}
