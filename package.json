@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "codelint": "npm run lint src & tsc --noEmit",
     "test": "vitest run",
     "coverage": "npm run test:coverage",
