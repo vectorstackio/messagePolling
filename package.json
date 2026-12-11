@@ -16,7 +16,8 @@
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:integration:watch": "vitest --config vitest.integration.config.mts",
     "verify": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build",
-    "job:moderation-recovery": "tsx --env-file=.env.local src/jobs/moderationRecovery.ts"
+    "job:moderation-recovery": "tsx --env-file=.env.local src/jobs/moderationRecovery.ts",
+    "lint:api": "redocly lint docs/openapi.yaml"
   },
   "dependencies": {
     "jsonwebtoken": "^9.0.3",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@redocly/cli": "^2.90.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.4",
     "@types/react": "^19",

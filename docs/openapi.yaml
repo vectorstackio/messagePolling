@@ -1,0 +1,1367 @@
+openapi: 3.1.0
+info:
+  title: Messaging API
+  version: 0.1.0
+  description: Version v01 messaging API. Bearer JWT and active database session required except health
+    checks. All messaging responses use a success or error envelope. Health responses are unwrapped. Attachment
+    security remains an external integration requirement.
+servers:
+- url: http://localhost:3000
+  description: Local development
+security:
+- bearerAuth: []
+tags:
+  - name: Health
+    description: Application liveness and dependency readiness checks
+  - name: Messaging
+    description: Room initialisation, message retrieval, creation and acknowledgements
+paths:
+  /api/health/live:
+    get:
+      operationId: liveHealth
+      summary: Live health check
+      tags:
+      - Health
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+  /api/health/ready:
+    get:
+      operationId: readyHealth
+      summary: Ready health check
+      tags:
+      - Health
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Database or blacklist unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /api/v01/rooms:
+    post:
+      operationId: upsertRooms
+      summary: upsertRooms
+      description: Initialise rooms using active placement membership. Caller must be authorised for every
+        room. Client membership is ignored.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/RoomUpsertResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error413'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomUpsertRequest'
+      x-max-body-bytes: 262144
+  /api/v01/messages/initial:
+    post:
+      operationId: initialMessages
+      summary: initialMessages
+      description: Fetch latest moderated messages per room, ordered by createdAt and ObjectId descending.
+        Use nextCursor as the initial polling since value.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/InitialMessagesResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error413'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitialMessagesRequest'
+      x-max-body-bytes: 65536
+  /api/v01/messages/recent:
+    get:
+      operationId: recentMessages
+      summary: recentMessages
+      description: Poll moderated messages by updatedAt and ObjectId ascending, up to 500 records per
+        page. Use server cursor, not client time. A two-second overlap can repeat records. When hasMore
+        is true, retain since and roomIds and send all three continuation fields. When requiresInitialisation
+        is true, initialise again. Polling windows older than 24 hours require initialisation.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/RecentMessagesResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+      parameters:
+      - name: roomIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomId'
+          minItems: 1
+          maxItems: 250
+        style: form
+        explode: false
+      - name: since
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: until
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: afterUpdatedAt
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: afterId
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ObjectId'
+  /api/v01/messages:
+    get:
+      operationId: messageHistory
+      summary: messageHistory
+      description: Retrieve older moderated messages ordered by createdAt and ObjectId descending. Both
+        cursor parameters must be supplied together.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/HistoryResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+      parameters:
+      - name: roomId
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/RoomId'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: beforeCreatedAt
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: beforeId
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ObjectId'
+    post:
+      operationId: createMessage
+      summary: createMessage
+      description: Create a message with a client-generated UUID v4 reused on retries. Sender identity,
+        room type and moderation status are server-derived. Matching retries return 200; new messages
+        return 201; conflicting reuse returns 409. Attachment metadata validation does not establish file
+        ownership or download authorisation.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/MessageCreationResult'
+                required:
+                - success
+                - data
+        '201':
+          description: Message created
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/MessageCreationResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error413'
+        '409':
+          description: Message ID conflict
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error409'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreationRequest'
+      x-max-body-bytes: 131072
+  /api/v01/messages/read:
+    patch:
+      operationId: acknowledgeRead
+      summary: acknowledgeRead
+      description: Batch acknowledge moderated messages in authorised rooms. Identity is derived from
+        session. Read implies received. Missing or unauthorised targets cause rejection before updates.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/AcknowledgementResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error413'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgementRequest'
+      x-max-body-bytes: 32768
+  /api/v01/messages/received:
+    patch:
+      operationId: acknowledgeReceived
+      summary: acknowledgeReceived
+      description: Batch acknowledge moderated messages in authorised rooms. Identity is derived from
+        session. Read implies received. Missing or unauthorised targets cause rejection before updates.
+      tags:
+      - Messaging
+      responses:
+        '200':
+          description: Successful request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/AcknowledgementResult'
+                required:
+                - success
+                - data
+        '400':
+          description: Invalid request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error400'
+        '401':
+          description: Invalid or missing authentication
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error401'
+        '403':
+          description: Access denied
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error403'
+        '500':
+          description: Unexpected failure
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error500'
+        '503':
+          description: Service temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              description: Retry delay in seconds
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error503'
+        '413':
+          description: Request body too large
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error413'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgementRequest'
+      x-max-body-bytes: 32768
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RoomId:
+      type: string
+      maxLength: 128
+      pattern: ^[a-zA-Z0-9]+__[a-zA-Z0-9]+$
+    ObjectId:
+      type: string
+      pattern: ^[a-fA-F0-9]{24}$
+    Timestamp:
+      type: string
+      format: date-time
+      description: UTC ISO 8601 timestamp ending in Z
+    MessageUuid:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    RoomMetadata:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/RoomId'
+        membersCount:
+          type: integer
+          minimum: 0
+        type:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Accepted but server derives actual room type
+        placementId:
+          type: string
+          maxLength: 128
+        parentId:
+          type: string
+          maxLength: 128
+        isParentNode:
+          type: boolean
+        isVisible:
+          type: boolean
+        isSelected:
+          type: boolean
+        isStandalone:
+          type: boolean
+      required:
+      - id
+    RoomUpsertRequest:
+      type: array
+      items:
+        $ref: '#/components/schemas/RoomMetadata'
+      minItems: 1
+      maxItems: 250
+      description: Room IDs must be distinct. Unknown properties are stripped; membership is server-derived.
+    RoomUpsertResult:
+      type: object
+      properties:
+        roomIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomId'
+        count:
+          type: integer
+          minimum: 0
+      required:
+      - roomIds
+      - count
+    MessageFile:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 256
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        originalName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fileType:
+          type: string
+          minLength: 1
+          maxLength: 128
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+      required:
+      - key
+      - fileName
+      - fileType
+      additionalProperties: false
+    MessageCreationRequest:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/MessageUuid'
+        roomId:
+          $ref: '#/components/schemas/RoomId'
+        text:
+          type: string
+          maxLength: 10000
+          description: Must contain non-whitespace text; length checked in JavaScript UTF-16 code units.
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageFile'
+          maxItems: 10
+          default: []
+      required:
+      - id
+      - roomId
+      - text
+      additionalProperties: false
+    MessageDto:
+      type: object
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        id:
+          type: string
+        roomId:
+          type: string
+        senderId:
+          type: string
+        senderName:
+          type: string
+        type:
+          type: string
+        text:
+          type: string
+        status:
+          type: string
+        sendStatus:
+          type: string
+        dateTime:
+          $ref: '#/components/schemas/Timestamp'
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        updatedAt:
+          $ref: '#/components/schemas/Timestamp'
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageFile'
+        receivedBy:
+          type: array
+          items:
+            type: string
+        readBy:
+          type: array
+          items:
+            type: string
+      required:
+      - _id
+      - files
+      - receivedBy
+      - readBy
+    MessageCreationResult:
+      type: object
+      properties:
+        message:
+          $ref: '#/components/schemas/MessageDto'
+        created:
+          type: boolean
+      required:
+      - message
+      - created
+    AcknowledgementRequest:
+      type: object
+      properties:
+        messageIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObjectId'
+          minItems: 1
+          maxItems: 500
+          description: IDs are normalised to lowercase and deduplicated.
+      required:
+      - messageIds
+      additionalProperties: false
+    AcknowledgementResult:
+      type: object
+      properties:
+        requestedCount:
+          type: integer
+          minimum: 0
+        modifiedCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          type: integer
+          minimum: 0
+      required:
+      - requestedCount
+      - modifiedCount
+      - unchangedCount
+    InitialMessagesRequest:
+      type: object
+      properties:
+        roomIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomId'
+          minItems: 1
+          maxItems: 250
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      required:
+      - roomIds
+      description: Distinct room count multiplied by limit must not exceed 2000. Input room IDs are deduplicated.
+    HistoryCursor:
+      type: object
+      properties:
+        beforeCreatedAt:
+          $ref: '#/components/schemas/Timestamp'
+        beforeId:
+          $ref: '#/components/schemas/ObjectId'
+      required:
+      - beforeCreatedAt
+      - beforeId
+    PollingContinuation:
+      type: object
+      properties:
+        until:
+          $ref: '#/components/schemas/Timestamp'
+        afterUpdatedAt:
+          $ref: '#/components/schemas/Timestamp'
+        afterId:
+          $ref: '#/components/schemas/ObjectId'
+      required:
+      - until
+      - afterUpdatedAt
+      - afterId
+    InitialRoomMessages:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageDto'
+        total:
+          type: integer
+          minimum: 0
+        hasMore:
+          type: boolean
+        nextCursor:
+          anyOf:
+          - $ref: '#/components/schemas/HistoryCursor'
+          - type: 'null'
+      required:
+      - records
+      - total
+      - hasMore
+      - nextCursor
+    InitialMessagesResult:
+      type: object
+      properties:
+        rooms:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/InitialRoomMessages'
+        nextCursor:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - rooms
+      - nextCursor
+    HistoryResult:
+      type: object
+      properties:
+        roomId:
+          $ref: '#/components/schemas/RoomId'
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageDto'
+        hasMore:
+          type: boolean
+        nextCursor:
+          anyOf:
+          - $ref: '#/components/schemas/HistoryCursor'
+          - type: 'null'
+      required:
+      - roomId
+      - records
+      - hasMore
+      - nextCursor
+    RecentMessagesResult:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageDto'
+        nextCursor:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        hasMore:
+          type: boolean
+        requiresInitialisation:
+          type: boolean
+        continuation:
+          anyOf:
+          - $ref: '#/components/schemas/PollingContinuation'
+          - type: 'null'
+      required:
+      - records
+      - nextCursor
+      - hasMore
+      - requiresInitialisation
+      - continuation
+    Liveness:
+      type: object
+      properties:
+        status:
+          const: ok
+        uptime:
+          type: number
+          minimum: 0
+          description: Process uptime in seconds
+        timestamp:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - status
+      - uptime
+      - timestamp
+    Readiness:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - not ready
+        database:
+          type: string
+          enum:
+          - connected
+          - unavailable
+        blacklist:
+          type: string
+          enum:
+          - loaded
+          - unavailable
+        durationMs:
+          type: integer
+          minimum: 0
+        timestamp:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - status
+      - database
+      - blacklist
+      - durationMs
+      - timestamp
+    Error400:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - BAD_REQUEST
+              - VALIDATION_ERROR
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error401:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - UNAUTHENTICATED
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error403:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - FORBIDDEN
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error409:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - CONFLICT
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error413:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - PAYLOAD_TOO_LARGE
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error500:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - INTERNAL_ERROR
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error
+    Error503:
+      type: object
+      properties:
+        success:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - SERVICE_UNAVAILABLE
+            message:
+              type: string
+          required:
+          - code
+          - message
+      required:
+      - success
+      - error

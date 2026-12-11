@@ -118,7 +118,6 @@ describe("GET /api/health/ready", () => {
 
       expect(pingMock).toHaveBeenCalledExactlyOnceWith(
         { ping: 1 },
-        { timeoutMS: 3000 }
       )
     })
 

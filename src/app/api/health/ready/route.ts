@@ -56,6 +56,5 @@ async function checkDatabase(): Promise<void> {
 
   await database.command(
     { ping: 1 },
-    { timeoutMS: 3000 }
   )
 }
