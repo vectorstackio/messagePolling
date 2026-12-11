@@ -6,9 +6,13 @@ import {
   createHistoryCursor,
 } from "@/lib/messaging/createHistoryCursor"
 
+import {
+  toMessageDto,
+} from "@/lib/messaging/toMessageDto"
+
 import type {
-  RecentMessage,
-} from "@/repositories/message.repository"
+  MessageDto,
+} from "@/types/messageDto.types"
 
 import { authoriseRoom } from "@/services/roomAuthorisation.service"
 
@@ -24,7 +28,7 @@ import type {
 export async function getMessageHistory(
   data: unknown,
   user: AuthenticatedUser
-): Promise<MessageHistoryResponse<RecentMessage>> {
+): Promise<MessageHistoryResponse<MessageDto>> {
   const result = messageHistoryQuerySchema.safeParse(data)
 
   if (!result.success) {
@@ -68,7 +72,7 @@ export async function getMessageHistory(
 
   return {
     roomId,
-    records,
+    records: records.map(toMessageDto),
     hasMore,
     nextCursor,
   }

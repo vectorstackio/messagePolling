@@ -8,6 +8,8 @@ import {
 
 import { Types } from "mongoose"
 
+import { toMessageDto } from "@/lib/messaging/toMessageDto"
+
 import { getMessageHistory } from "@/services/messageHistory.service"
 
 import { authoriseRoom } from "@/services/roomAuthorisation.service"
@@ -329,7 +331,7 @@ describe("getMessageHistory", () => {
 
       expect(result).toEqual({
         roomId,
-        records: messages,
+        records: messages.map(toMessageDto),
         hasMore: false,
         nextCursor: null,
       })
@@ -345,7 +347,7 @@ describe("getMessageHistory", () => {
         user
       )
 
-      expect(result.records).toEqual(messages)
+      expect(result.records).toEqual(messages.map(toMessageDto))
 
       expect(result.hasMore).toBe(false)
 
@@ -380,7 +382,7 @@ describe("getMessageHistory", () => {
       )
 
       expect(result.records).toEqual(
-        messages.slice(0, 20)
+        messages.slice(0, 20).map(toMessageDto)
       )
 
       expect(
@@ -424,7 +426,7 @@ describe("getMessageHistory", () => {
       )
 
       expect(result.records).toEqual(
-        messages.slice(0, 5)
+        messages.slice(0, 5).map(toMessageDto)
       )
 
       expect(result.hasMore).toBe(true)
