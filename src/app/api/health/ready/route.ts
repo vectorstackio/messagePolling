@@ -1,55 +1,61 @@
-import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/db/mongodb";
+import { NextResponse } from "next/server"
+import { connectToDatabase } from "@/lib/db/mongodb"
+import { getBlacklist } from "@/lib/moderation/blacklist"
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
 
 export async function GET(): Promise<NextResponse> {
-  const startTime = performance.now();
+  const startTime = performance.now()
 
-  try {
-    const mongoose = await connectToDatabase();
+  const [databaseResult, blacklistResult] =
+    await Promise.allSettled([
+      checkDatabase(),
+      getBlacklist(),
+    ])
 
-    const database = mongoose.connection.db;
+  const databaseReady =
+    databaseResult.status === "fulfilled"
 
-    if (!database) {
-      throw new Error("Database connection unavailable");
+  const blacklistReady =
+    blacklistResult.status === "fulfilled"
+
+  const ready = databaseReady && blacklistReady
+
+  return NextResponse.json(
+    {
+      status: ready ? "ready" : "not ready",
+      database: databaseReady
+        ? "connected"
+        : "unavailable",
+      blacklist: blacklistReady
+        ? "loaded"
+        : "unavailable",
+      durationMs: Math.round(
+        performance.now() - startTime
+      ),
+      timestamp: new Date().toISOString(),
+    },
+    {
+      status: ready ? 200 : 503,
+      headers: {
+        "Cache-Control": "no-store",
+      },
     }
+  )
+}
 
-    await database.command(
-      { ping: 1 },
-      { timeoutMS: 3000 },
-    );
+async function checkDatabase(): Promise<void> {
+  const mongoose = await connectToDatabase()
 
-    return NextResponse.json(
-      {
-        status: "ready",
-        database: "connected",
-        durationMs: Math.round(
-          performance.now() - startTime,
-        ),
-        timestamp: new Date().toISOString(),
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
-  } catch {
-    return NextResponse.json(
-      {
-        status: "not ready",
-        database: "unavailable",
-        timestamp: new Date().toISOString(),
-      },
-      {
-        status: 503,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+  const database = mongoose.connection.db
+
+  if (!database) {
+    throw new Error("Database connection unavailable")
   }
+
+  await database.command(
+    { ping: 1 },
+    { timeoutMS: 3000 }
+  )
 }
