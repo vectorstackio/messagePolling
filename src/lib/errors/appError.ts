@@ -7,7 +7,8 @@ export type ErrorCode =
   | "CONFLICT"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR"
-  | "SERVICE_UNAVAILABLE";
+  | "SERVICE_UNAVAILABLE"
+  | "PAYLOAD_TOO_LARGE";
 
 const statusCodes: Record<ErrorCode, number> = {
   BAD_REQUEST: 400,
@@ -19,6 +20,7 @@ const statusCodes: Record<ErrorCode, number> = {
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
   SERVICE_UNAVAILABLE: 503,
+  PAYLOAD_TOO_LARGE: 413,
 };
 
 export class AppError extends Error {

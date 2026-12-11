@@ -25,4 +25,10 @@ export const MESSAGING_CONFIG = {
   moderation: {
     blacklistFilename: "blacklist.txt",
   },
+  requestLimits: {
+    roomUpsert: 256 * 1024,
+    initialMessages: 64 * 1024,
+    messageCreation: 128 * 1024,
+    acknowledgement: 32 * 1024,
+  },
 } as const

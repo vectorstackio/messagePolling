@@ -4,12 +4,14 @@ import {
   authenticateRequest,
 } from "@/lib/auth/authenticateRequest"
 
-import { AppError } from "@/lib/errors/appError"
 import { handleError } from "@/lib/errors/handleError"
 
 import {
   upsertUserRooms,
 } from "@/services/roomUpsert.service"
+
+import { parseJsonBody } from "@/lib/http/parseJsonBody"
+import { MESSAGING_CONFIG } from "@/lib/config/messaging"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -20,16 +22,10 @@ export async function POST(
   try {
     const user = await authenticateRequest(request)
 
-    let data: unknown
-
-    try {
-      data = await request.json()
-    } catch {
-      throw new AppError(
-        "BAD_REQUEST",
-        "Invalid JSON request body",
-      )
-    }
+    const data = await parseJsonBody(
+      request,
+      MESSAGING_CONFIG.requestLimits.roomUpsert
+    ) 
 
     const roomIds = await upsertUserRooms(data, user)
 
