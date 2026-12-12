@@ -1,0 +1,62 @@
+schemaVersion: '2.2'
+description: Deploy a verified messaging API image to the dev K3s cluster
+parameters:
+  ImageDigest:
+    type: String
+    description: SHA-256 digest of an image in messaging-api-dev
+    allowedPattern: '^sha256:[a-f0-9]{64}$'
+    interpolationType: ENV_VAR
+mainSteps:
+  - name: deployMessagingDev
+    action: aws:runShellScript
+    inputs:
+      timeoutSeconds: '300'
+      runCommand:
+        - |
+          #!/bin/bash
+          set -euo pipefail
+
+          digest="${SSM_ImageDigest:-}"
+          if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "Missing or invalid image digest" >&2
+            exit 1
+          fi
+
+          registry="071732232077.dkr.ecr.eu-west-2.amazonaws.com"
+          image="$registry/messaging-api-dev@$digest"
+          namespace="messaging-dev"
+
+          /snap/bin/aws ecr get-authorization-token \
+            --region eu-west-2 \
+            --query 'authorizationData[0].authorizationToken' \
+            --output text |
+            python3 -c '
+          import base64
+          import json
+          import sys
+
+          token = sys.stdin.read().strip()
+          decoded = base64.b64decode(token, validate=True)
+          if not decoded.startswith(b"AWS:") or len(decoded) <= 4:
+              raise SystemExit("No valid ECR token received")
+
+          config = {"auths": {sys.argv[1]: {"auth": token}}}
+          print(json.dumps({
+              "apiVersion": "v1",
+              "kind": "Secret",
+              "metadata": {"name": "ecr-pull", "namespace": sys.argv[2]},
+              "type": "kubernetes.io/dockerconfigjson",
+              "stringData": {".dockerconfigjson": json.dumps(config)},
+          }))
+          ' "$registry" "$namespace" |
+            /usr/local/bin/k3s kubectl apply --server-side -f -
+
+          /usr/local/bin/k3s kubectl -n "$namespace" set image \
+            deployment/messaging-api "messaging-api=$image"
+          /usr/local/bin/k3s kubectl -n "$namespace" rollout status \
+            deployment/messaging-api --timeout=180s
+
+          /usr/local/bin/k3s kubectl -n "$namespace" set image \
+            cronjob/moderation-recovery "moderation-recovery=$image"
+
+          printf 'Deployed %s\n' "$image"
