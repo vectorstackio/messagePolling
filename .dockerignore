@@ -1,0 +1,22 @@
+# Source control
+.git
+
+# Local dependencies, generated output and test reports
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Environment files and local credentials
+**/.env*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Local logs and editor files
+*.log
+.DS_Store

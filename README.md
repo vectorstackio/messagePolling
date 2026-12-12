@@ -216,3 +216,97 @@ The standalone server requires the blacklist in its runtime working directory. D
 - [ ] Load test one and two replicas at target concurrency; verify latency, database pools and failure recovery.
 - [ ] Establish monitoring, alerting, operational runbook and rollout/rollback plan.
 - [ ] Verify documentation and application against the final deployment configuration.
+
+## Local Docker
+
+The Dockerfile builds a Node.js 24 Debian slim image. The default command
+starts the Next.js standalone server as the non-root `node` user. The same
+image contains the moderation blacklist and the compiled recovery job.
+
+### Build the image
+
+From the repository root:
+
+```bash
+docker build --tag messaging-api:local .
+```
+
+### Connect the existing local MongoDB container
+
+Create the network and attach `mongodb8` once. If both are already configured,
+skip these commands.
+
+```bash
+docker network create --driver bridge messaging-local
+docker network connect messaging-local mongodb8
+```
+
+MongoDB remains available to laptop processes at `127.0.0.1:27017`. Containers
+on `messaging-local` use `mongodb8:27017`. This bridge is for local Docker
+development. Set the database address for other environments at runtime.
+
+### Configure and start the API
+
+Create `.env.docker.local` in the repository root with `KEY=value` entries,
+one per line. Use `.env.example` as the reference for configuration keys.
+Supply `MONGODB_URI`, `MONGODB_DB_NAME` and `JWT_SECRET`, plus any optional
+pool, timeout or logging overrides you need. In `MONGODB_URI`, use
+`mongodb8:27017` as the host and port and retain any required authentication
+and connection options. Use `MONGODB_DB_NAME=api` for the local development
+database.
+
+Keep `.env.docker.local` private (`chmod 600 .env.docker.local`). It is ignored
+by Git and excluded from the Docker build context. Pass it at runtime with
+`--env-file`.
+
+```bash
+docker run --detach \
+  --name messaging-api \
+  --network messaging-local \
+  --env-file .env.docker.local \
+  --publish 127.0.0.1:3001:3000 \
+  messaging-api:local
+
+curl --fail-with-body http://127.0.0.1:3001/api/health/live
+curl --fail-with-body http://127.0.0.1:3001/api/health/ready
+```
+
+Liveness checks that the server responds. Readiness also checks MongoDB
+connectivity and availability of the moderation blacklist. Authenticated
+requests require a JWT and its matching active session in the configured
+database. If the client logs in against a different database, its JWT can pass
+signature verification while the API still returns HTTP 401. Rooms also need
+membership established through `POST /api/v01/rooms` before polling.
+
+Use `docker stop messaging-api` to stop the local API and
+`docker start messaging-api` to start that same container again.
+
+### Run the moderation recovery job
+
+The job runs once and exits. It can update moderation records in the chosen
+database. Use the isolated smoke-test database for a local packaging check:
+
+```bash
+docker run --rm \
+  --network messaging-local \
+  --env-file .env.docker.local \
+  --env MONGODB_DB_NAME=messaging_docker_smoke \
+  messaging-api:local \
+  node jobs/moderationRecovery.cjs
+```
+
+A successful empty batch verifies startup, database access and clean exit.
+Testing how pending moderation records are processed requires seeded data.
+
+### Verification and outstanding issues
+
+Local checks covered liveness, readiness, authenticated room initialisation
+and polling, recovery job startup, database connectivity loss and restoration,
+and completion of an in-flight request after SIGTERM. The measured image was
+394 MB and the API used about 70 MiB of memory at idle on the laptop.
+
+The tested image contains Mongoose 8.24.13 and MongoDB driver 6.20.0.
+`npm audit --omit=dev` flagged the driver. The suggested forced fix would
+upgrade to Mongoose 9, which requires a separate compatibility review for
+the existing MongoDB servers. The audit finding and other production
+readiness work remain open.
