@@ -48,3 +48,63 @@ jobs:
 
       - name: Run project verification
         run: npm run verify
+
+  publish:
+    name: Publish dev image to ECR
+    needs: verify
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: messaging-dev-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.publish-image.outputs.image }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::071732232077:role/MessagingDevGitHubPublisher
+          aws-region: eu-west-2
+
+      - name: Build and publish the image
+        id: publish-image
+        shell: bash
+        env:
+          ECR_REGISTRY: 071732232077.dkr.ecr.eu-west-2.amazonaws.com
+          ECR_REPOSITORY: messaging-api-dev
+        run: |
+          find_digest() {
+            aws ecr batch-get-image \
+              --repository-name "$ECR_REPOSITORY" \
+              --image-ids "imageTag=$GITHUB_SHA" \
+              --query 'images[0].imageId.imageDigest' \
+              --output text
+          }
+
+          repository_uri="$ECR_REGISTRY/$ECR_REPOSITORY"
+          digest=$(find_digest)
+
+          if [[ "$digest" == "None" || -z "$digest" ]]; then
+            aws ecr get-login-password |
+              docker login --username AWS --password-stdin "$ECR_REGISTRY"
+            docker build --platform linux/amd64 --tag "$repository_uri:$GITHUB_SHA" .
+            docker push "$repository_uri:$GITHUB_SHA"
+            digest=$(find_digest)
+          fi
+
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "ECR did not return a valid image digest" >&2
+            exit 1
+          fi
+
+          printf 'image=%s@%s\n' "$repository_uri" "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Published image: %s@%s\n' "$repository_uri" "$digest"
