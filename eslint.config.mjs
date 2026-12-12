@@ -10,6 +10,7 @@ export default [
       "build/**",
       "coverage/**",
       "next-env.d.ts",
+      "infra/**",
     ],
   },
   eslint.configs.recommended,

@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: moderation-recovery
+  namespace: messaging-dev
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: ecr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: moderation-recovery
+              image: 071732232077.dkr.ecr.eu-west-2.amazonaws.com/messaging-api-dev@sha256:7e56aff4efd619273ff75a88def206a4bc75e265ef9b2d8d2bdd7bb5bdf5ec0c
+              imagePullPolicy: IfNotPresent
+              command: ["node", "jobs/moderationRecovery.cjs"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: MONGODB_URI
+                  valueFrom:
+                    secretKeyRef:
+                      name: messaging-api-config
+                      key: MONGODB_URI
+                - name: MONGODB_DB_NAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: messaging-api-config
+                      key: MONGODB_DB_NAME
+                - name: JWT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: messaging-api-config
+                      key: JWT_SECRET
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi

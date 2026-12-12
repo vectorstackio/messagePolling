@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongodb-init
+  namespace: messaging-dev
+data:
+  01-create-app-user.js: |
+    const password = process.env.MONGODB_APP_PASSWORD
+    if (!password) throw new Error('Missing application database password')
+
+    db.getSiblingDB('messaging_dev').createUser({
+      user: 'messaging-app',
+      pwd: password,
+      roles: [{ role: 'readWrite', db: 'messaging_dev' }],
+    })
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: messaging-dev
+spec:
+  clusterIP: None
+  selector:
+    app: mongodb
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  namespace: messaging-dev
+spec:
+  serviceName: mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      containers:
+        - name: mongodb
+          image: mongo:8.0.34
+          ports:
+            - name: mongo
+              containerPort: 27017
+          envFrom:
+            - secretRef:
+                name: mongodb-admin
+          env:
+            - name: MONGODB_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: messaging-api-config
+                  key: MONGODB_APP_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: mongo
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: mongodb-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: local-path
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi
